@@ -11,6 +11,7 @@ struct ContentView: View {
 
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     @State private var lastTick = Date.distantPast
+    @State private var showFigureEightHint = false
 
     private var isHit: Bool { scanner.delta >= hitThreshold }
 
@@ -26,6 +27,12 @@ struct ContentView: View {
                 ProgressView()
                 Text("Calibrating — hold still against bare wall")
                     .multilineTextAlignment(.center)
+                if showFigureEightHint {
+                    Text("If this is taking a while, move the phone in a figure 8.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
             } else {
                 Text(isHit ? "METAL DETECTED" : "Scanning…")
                     .font(.title2.bold())
@@ -73,6 +80,14 @@ struct ContentView: View {
             guard isHit, Date().timeIntervalSince(lastTick) > 0.15 else { return }
             lastTick = Date()
             haptic.impactOccurred()
+        }
+        .task(id: scanner.isCalibrating) {
+            showFigureEightHint = false
+            guard scanner.isCalibrating else { return }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            if scanner.isCalibrating {
+                showFigureEightHint = true
+            }
         }
     }
 }

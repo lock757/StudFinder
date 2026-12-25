@@ -37,6 +37,9 @@ final class MagnetScanner: ObservableObject {
         // a compass heading fix.
         motion.startDeviceMotionUpdates(using: .xArbitraryCorrectedZVertical, to: queue) { [weak self] data, _ in
             guard let self, let data else { return }
+            // Uncalibrated device-motion magnetic fields are reported as zeros.
+            // Drop those samples so the baseline is never averaged from them.
+            guard data.magneticField.accuracy != .uncalibrated else { return }
             let f = data.magneticField.field
             let magnitude = (f.x * f.x + f.y * f.y + f.z * f.z).squareRoot()
             DispatchQueue.main.async { self.ingest(magnitude) }
